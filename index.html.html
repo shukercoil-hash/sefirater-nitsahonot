@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>ספירת ניצחונות</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f6f3ea; --ink: #1b1d1a; --muted: #6a7068; --line: #ddd6c6; --white: #fffcf6;
+      --shadow: 0 8px 20px rgba(40, 36, 24, .08);
+      --blue: #2c4d73; --pink: #7a3f55; --green: #1e4d3a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; color: var(--ink); font-family: Heebo, Arial, sans-serif; }
+    body {
+      padding: 10px 8px 36px;
+      background-color: #f3faf5;
+      background-image:
+        linear-gradient(125deg, rgba(255,255,255,.94) 0%, rgba(243,250,245,.62) 45%, rgba(230,246,236,.42) 100%),
+        repeating-linear-gradient(
+          118deg,
+          rgba(46, 140, 78, 0) 0 18px,
+          rgba(46, 160, 88, .09) 18px 22px,
+          rgba(110, 235, 150, .32) 22px 26px,
+          rgba(46, 160, 88, .09) 26px 30px,
+          rgba(46, 140, 78, 0) 30px 54px
+        );
+      background-attachment: fixed;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse at 10% -8%, rgba(130, 240, 170, .30), transparent 44%),
+        radial-gradient(ellipse at 108% 6%, rgba(40, 150, 85, .14), transparent 40%);
+    }
+    body > * { position: relative; z-index: 1; }
+    .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    h1 { font-size: 18px; margin: 2px 2px 0; }
+    .sub { color: var(--muted); font-size: 12px; margin: 2px 2px 0; }
+    .menu-btn {
+      border: 1px solid var(--line); background: var(--white); color: var(--ink);
+      border-radius: 999px; padding: 7px 12px; font: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(20,22,18,.45);
+      align-items: flex-end; justify-content: center; z-index: 20; padding: 12px;
+    }
+    .overlay.show { display: flex; }
+    .sheet {
+      background: var(--white); border-radius: 20px; padding: 14px 14px 18px;
+      width: min(420px, 100%); box-shadow: var(--shadow); max-height: 86vh; overflow: auto;
+    }
+    .sheet h3 { margin: 0 0 6px; font-size: 16px; }
+    .sheet p { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+    .menu-item {
+      width: 100%; text-align: right; border: 1px solid var(--line); background: #fff;
+      border-radius: 12px; padding: 10px 12px; font: inherit; font-weight: 700; font-size: 14px;
+      margin-bottom: 6px; cursor: pointer;
+    }
+    .row { display: flex; gap: 8px; }
+    .ok, .no { flex: 1; border: 0; border-radius: 12px; padding: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+    .ok { background: var(--green); color: #fff; }
+    .no { background: #eee; }
+    .week-pick { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+    .week-pick label { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 14px; }
+    .weeks { display: flex; gap: 6px; align-items: stretch; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .week-card {
+      position: relative;
+      flex: 0 0 auto; width: 88px; background: var(--white); border: 1px solid var(--line);
+      border-radius: 16px; padding: 14px 5px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .week-x {
+      position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; border: 0; border-radius: 50%;
+      background: #2c322f; color: #fff; font-size: 13px; line-height: 18px;
+      padding: 0; cursor: pointer; font-weight: 700;
+    }
+    .week-x:active { transform: scale(.94); }
+    .week-card.active { border-color: var(--green); background: #eef6f1; }
+    .week-btn, .add-week {
+      border: 1px solid var(--line); background: var(--white); color: var(--ink);
+      border-radius: 999px; padding: 5px 8px; font: inherit; font-weight: 700; font-size: 12px;
+      white-space: nowrap; cursor: pointer; width: 100%;
+    }
+    .week-card.active .week-btn { background: var(--green); color: #fff; border-color: var(--green); }
+    .add-week { width: 44px; color: var(--green); font-size: 20px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+    .jersey { width: 22px; height: 22px; opacity: .8; }
+    .week-card.active .jersey { color: var(--green); opacity: 1; }
+    .laundry {
+      width: 100%; border: 1px solid var(--line); background: #fff; border-radius: 999px;
+      padding: 4px 6px; font: inherit; font-size: 10px; font-weight: 700; text-align: center;
+    }
+    .board { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .col { min-width: 0; background: var(--white); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+    .col.blue { --team: var(--blue); }
+    .col.pink { --team: var(--pink); }
+    .col.green { --team: var(--green); }
+    .title { background: var(--team); color: #fff; text-align: center; font-weight: 800; font-size: 15px; padding: 8px 4px 6px; }
+    .stat { background: var(--team); color: #fff; padding: 0 5px 7px; }
+    .stat-row {
+      display: grid; grid-template-columns: 26px 1fr 26px; align-items: center; gap: 3px;
+      background: rgba(255,255,255,.14); border-radius: 10px; padding: 3px; margin-top: 5px;
+    }
+    .stat-mid { text-align: center; }
+    .stat-label { font-size: 9px; opacity: .9; font-weight: 600; }
+    .stat-val { font-size: 18px; font-weight: 800; line-height: 1.1; }
+    .pm { width: 26px; height: 26px; border: 0; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; color: #fff; padding: 0; }
+    .stat .pm.minus { background: rgba(0,0,0,.22); }
+    .stat .pm.plus { background: rgba(255,255,255,.22); }
+    .players { padding: 4px; }
+    .player { border-bottom: 1px solid var(--line); padding: 5px 2px 6px; }
+    .player:last-child { border-bottom: 0; }
+    .player input[type="text"] {
+      width: 100%; border: 1px solid var(--line); background: #fff; border-radius: 8px;
+      padding: 5px 6px; font: inherit; font-size: 12px;
+    }
+    .foot { text-align: center; padding: 4px 4px 8px; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .totals { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+    .tot { background: var(--white); border-radius: 12px; padding: 6px 4px; text-align: center; box-shadow: var(--shadow); }
+    .tot b { display: block; font-size: 16px; }
+    .tot span { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .hint { font-size: 11px; color: var(--muted); line-height: 1.45; margin: 10px 2px 0; }
+    .all-wrap { margin-top: 16px; background: var(--white); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+    .all-wrap h2 { font-size: 15px; margin: 0; padding: 10px 10px 6px; }
+    .all-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .all-table th { text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; padding: 6px; border-bottom: 1px solid var(--line); }
+    .all-table td { padding: 7px 6px; border-bottom: 1px solid #eee8da; text-align: center; }
+    .all-table .num { font-weight: 800; }
+    .kit { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--green); font-weight: 700; font-size: 11px; }
+    .kit svg { width: 16px; height: 16px; }
+    .empty-all { color: var(--muted); font-size: 12px; padding: 8px 10px 12px; }
+    .who { display: inline-flex; align-items: baseline; justify-content: center; gap: 5px; flex-wrap: wrap; }
+    .pct { color: var(--green); font-weight: 800; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>ספירת ניצחונות</h1>
+      <p class="sub">משחקים, ניצחונות ושערים לפי קבוצה</p>
+    </div>
+    <button class="menu-btn" id="menuBtn" type="button">תפריט</button>
+  </div>
+  <div class="overlay" id="overlay"></div>
+  <div class="weeks" id="weeks"></div>
+  <div class="totals" id="totals"></div>
+  <div class="board" id="boards"></div>
+  <section class="all-wrap">
+    <h2>כל השחקנים</h2>
+    <div id="allPlayers"></div>
+  </section>
+  <p class="hint">בתפריט אפשר להוריד לאקסל את כל השבועות או רק את מה שמסמנים.</p>
+
+  <script>
+    const TEAMS = [
+      { id: "blue", name: "כחולה" },
+      { id: "pink", name: "ורודה" },
+      { id: "green", name: "ירוקה" },
+    ];
+    const PLAYERS = 6;
+    const KEY = "squad-tracker-v3";
+    const FIRST_FRIDAY = new Date(2026, 7, 28);
+    let panel = "menu";
+
+    function fridayLabel(off) {
+      const d = new Date(FIRST_FRIDAY);
+      d.setDate(d.getDate() + off * 7);
+      return d.getDate() + "/" + (d.getMonth() + 1);
+    }
+    function weekOff(w, i) { return w && w.offset != null ? w.offset : i; }
+    function weekLabel(w, i) { return fridayLabel(weekOff(w, i)); }
+    const emptyWeek = (offset) => ({
+      offset: offset == null ? 0 : offset,
+      teams: TEAMS.map(() => ({ games: 0, wins: 0, goals: 0 })),
+      players: Array.from({ length: 18 }, () => ({ name: "" })),
+      laundry: "",
+    });
+    function load() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+        if (raw && raw.weeks && raw.weeks.length) {
+          raw.weeks.forEach((w, i) => {
+            if (w.offset == null) w.offset = i;
+            w.teams.forEach((t, ti) => {
+              if (t.goals == null) {
+                const start = ti * PLAYERS;
+                t.goals = (w.players || []).slice(start, start + PLAYERS).reduce((a, p) => a + (p.goals || 0), 0);
+              }
+            });
+          });
+          return raw;
+        }
+      } catch (e) {}
+      return { weeks: [emptyWeek()], current: 0 };
+    }
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+    let state = load();
+    function teamOf(i) { return Math.floor(i / PLAYERS); }
+    function norm(s) { return String(s || "").trim().replace(/\s+/g, " "); }
+    function namesMatch(a, b) {
+      const x = norm(a), y = norm(b);
+      if (!x || !y) return false;
+      return x === y || x.includes(y) || y.includes(x);
+    }
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+      }[c]));
+    }
+    function bumpTeam(ti, field, d) {
+      const t = state.weeks[state.current].teams[ti];
+      if (field === "wins" && d > 0) {
+        t.wins = (t.wins || 0) + 1;
+        t.games = (t.games || 0) + 1;
+      } else {
+        t[field] = Math.max(0, (t[field] || 0) + d);
+        if (t.wins > t.games) t.wins = t.games;
+      }
+      save(); render();
+    }
+    function setName(pi, name) {
+      state.weeks[state.current].players[pi].name = name;
+      save(); renderAll();
+    }
+    function setLaundry(i, name) {
+      state.weeks[i].laundry = name;
+      save(); renderAll();
+    }
+    function addWeek() {
+      const next = Math.max(-1, ...state.weeks.map((w, i) => weekOff(w, i))) + 1;
+      state.weeks.push(emptyWeek(next));
+      state.current = state.weeks.length - 1;
+      save(); render();
+    }
+    function deleteWeek(i, ev) {
+      if (ev) ev.stopPropagation();
+      if (state.weeks.length <= 1) return;
+      if (!confirm("למחוק את " + weekLabel(state.weeks[i], i) + "?")) return;
+      state.weeks.splice(i, 1);
+      if (state.current > i) state.current--;
+      if (state.current >= state.weeks.length) state.current = state.weeks.length - 1;
+      save(); render();
+    }
+    function setWeek(i) { state.current = i; save(); render(); }
+
+    const JERSEY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 3.2 12 5.1l3.8-1.9 2.7 2.4-2.1 2.2v11.6c0 .7-.6 1.3-1.3 1.3H8.9c-.7 0-1.3-.6-1.3-1.3V7.8L5.5 5.6 8.2 3.2zm1.6 6.3h4.4v1.4H9.8V9.5zm0 2.6h4.4v1.4H9.8v-1.4z"/></svg>';
+
+    function collectPlayers(indices) {
+      const byName = {};
+      indices.forEach(wi => {
+        const w = state.weeks[wi];
+        w.players.forEach((p, pi) => {
+          const name = norm(p.name);
+          if (!name) return;
+          if (!byName[name]) byName[name] = { name, games: 0, wins: 0, goals: 0, kits: [], days: {} };
+          byName[name].days[wi] = true;
+          const ti = teamOf(pi);
+          byName[name].games += w.teams[ti].games || 0;
+          byName[name].wins += w.teams[ti].wins || 0;
+          byName[name].goals += w.teams[ti].goals || 0;
+        });
+        const who = norm(w.laundry);
+        if (who) {
+          const hit = Object.keys(byName).find(n => namesMatch(n, who));
+          const key = hit || who;
+          if (!byName[key]) byName[key] = { name: key, games: 0, wins: 0, goals: 0, kits: [], days: {} };
+          const lab = weekLabel(w, wi);
+          if (!byName[key].kits.includes(lab)) byName[key].kits.push(lab);
+        }
+      });
+      const list = Object.values(byName);
+      list.sort((a, b) => b.goals - a.goals || b.wins - a.wins || a.name.localeCompare(b.name, "he"));
+      return list;
+    }
+    function winPct(p) {
+      const g = p.games || 0;
+      if (!g) return "—";
+      return Math.round((p.wins || 0) * 100 / g) + "%";
+    }
+    function renderAll() {
+      const list = collectPlayers(state.weeks.map((_, i) => i));
+      const fridays = state.weeks.length;
+      const rows = list.map(p => {
+        const kitHtml = p.kits.length ? `<span class="kit">${JERSEY_SVG}${p.kits.join(" · ")}</span>` : "";
+        return `<tr><td><span class="who">${esc(p.name)}<span class="pct">${winPct(p)}</span></span></td><td class="num">${Object.keys(p.days||{}).length}/${fridays}</td><td class="num">${p.games}</td><td class="num">${p.wins}</td><td class="num">${p.goals}</td><td>${kitHtml}</td></tr>`;
+      });
+      document.getElementById("allPlayers").innerHTML = rows.length
+        ? `<table class="all-table"><thead><tr><th>שם</th><th>הגעה</th><th>משחקים</th><th>ניצחונות</th><th>שערים</th><th>גופיות</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
+        : `<p class="empty-all">כשנרשמים שמות שחקנים הם יופיעו כאן עם הסיכום מכל השבועות.</p>`;
+    }
+    function season() {
+      const out = { games: [0,0,0], wins: [0,0,0], teamGoals: [0,0,0] };
+      state.weeks.forEach(w => w.teams.forEach((t, i) => {
+        out.games[i] += t.games || 0; out.wins[i] += t.wins || 0; out.teamGoals[i] += t.goals || 0;
+      }));
+      return out;
+    }
+    function render() {
+      const w = state.weeks[state.current];
+      const S = season();
+      document.getElementById("weeks").innerHTML =
+        state.weeks.map((week, i) =>
+          `<div class="week-card ${i===state.current?"active":""}">
+            <button class="week-x" type="button" onclick="deleteWeek(${i}, event)" aria-label="מחיקת שבוע">×</button>
+            <button class="week-btn" onclick="setWeek(${i})">${weekLabel(week, i)}</button>
+            <svg class="jersey" viewBox="0 0 24 24" fill="currentColor"><path d="M8.2 3.2 12 5.1l3.8-1.9 2.7 2.4-2.1 2.2v11.6c0 .7-.6 1.3-1.3 1.3H8.9c-.7 0-1.3-.6-1.3-1.3V7.8L5.5 5.6 8.2 3.2zm1.6 6.3h4.4v1.4H9.8V9.5zm0 2.6h4.4v1.4H9.8v-1.4z"/></svg>
+            <input class="laundry" type="text" placeholder="מי לקח" value="${esc(week.laundry || "")}"
+              onclick="event.stopPropagation()" oninput="setLaundry(${i}, this.value)" />
+          </div>`
+        ).join("") + `<button class="add-week" onclick="addWeek()">+</button>`;
+      document.getElementById("totals").innerHTML = TEAMS.map((t, i) =>
+        `<div class="tot"><b>${S.wins[i]}/${S.games[i]}</b><span>${t.name}</span></div>`
+      ).join("");
+      document.getElementById("boards").innerHTML = TEAMS.map((team, ti) => {
+        const start = ti * PLAYERS;
+        const t = w.teams[ti];
+        const players = Array.from({ length: PLAYERS }, (_, k) => {
+          const i = start + k;
+          return `<div class="player"><input type="text" placeholder="שחקן ${k+1}" value="${esc(w.players[i].name)}" oninput="setName(${i}, this.value)" /></div>`;
+        }).join("");
+        return `<section class="col ${team.id}">
+          <div class="title">${team.name}</div>
+          <div class="stat">
+            <div class="stat-row">
+              <button class="pm minus" onclick="bumpTeam(${ti},'games',-1)">−</button>
+              <div class="stat-mid"><div class="stat-label">משחקים</div><div class="stat-val">${t.games || 0}</div></div>
+              <button class="pm plus" onclick="bumpTeam(${ti},'games',1)">+</button>
+            </div>
+            <div class="stat-row">
+              <button class="pm minus" onclick="bumpTeam(${ti},'wins',-1)">−</button>
+              <div class="stat-mid"><div class="stat-label">ניצחונות</div><div class="stat-val">${t.wins || 0}</div></div>
+              <button class="pm plus" onclick="bumpTeam(${ti},'wins',1)">+</button>
+            </div>
+            <div class="stat-row">
+              <button class="pm minus" onclick="bumpTeam(${ti},'goals',-1)">−</button>
+              <div class="stat-mid"><div class="stat-label">שערים</div><div class="stat-val">${t.goals || 0}</div></div>
+              <button class="pm plus" onclick="bumpTeam(${ti},'goals',1)">+</button>
+            </div>
+          </div>
+          <div class="players">${players}</div>
+          <div class="foot">${t.goals || 0} השבוע · ${S.teamGoals[ti]} סה״כ</div>
+        </section>`;
+      }).join("");
+      renderAll();
+    }
+
+    function closeOverlay() {
+      const box = document.getElementById("overlay");
+      box.classList.remove("show"); box.innerHTML = "";
+    }
+    function openOverlay() {
+      const box = document.getElementById("overlay");
+      box.classList.add("show");
+      box.innerHTML = panel === "pick" ? pickHtml() : menuHtml();
+      bindPanel();
+    }
+    function menuHtml() {
+      return `<div class="sheet">
+        <h3>הורדה לאקסל</h3>
+        <p>אפשר להוריד הכול, או לסמן שבועות.</p>
+        <button class="menu-item" id="dlAll">הורדת כל השבועות</button>
+        <button class="menu-item" id="goPick">בחירת שבועות להורדה</button>
+        <div class="row"><button class="no" id="cancelBtn">סגור</button></div>
+      </div>`;
+    }
+    function pickHtml() {
+      const boxes = state.weeks.map((_, i) =>
+        `<label><input type="checkbox" data-w="${i}" ${i===state.current?"checked":""}/> ${weekLabel(state.weeks[i], i)}</label>`
+      ).join("");
+      return `<div class="sheet">
+        <h3>סימון שבועות</h3>
+        <div class="week-pick">${boxes}</div>
+        <div class="row"><button class="no" id="backBtn">חזרה</button><button class="ok" id="dlPickBtn">הורדה</button></div>
+      </div>`;
+    }
+    function bindPanel() {
+      const box = document.getElementById("overlay");
+      box.onclick = e => { if (e.target.id === "overlay") closeOverlay(); };
+      const by = id => document.getElementById(id);
+      if (by("cancelBtn")) by("cancelBtn").onclick = closeOverlay;
+      if (by("backBtn")) by("backBtn").onclick = () => { panel = "menu"; openOverlay(); };
+      if (by("goPick")) by("goPick").onclick = () => { panel = "pick"; openOverlay(); };
+      if (by("dlAll")) by("dlAll").onclick = () => downloadExcel(state.weeks.map((_, i) => i));
+      if (by("dlPickBtn")) by("dlPickBtn").onclick = () => {
+        const idx = [...box.querySelectorAll("[data-w]:checked")].map(el => +el.getAttribute("data-w"));
+        if (!idx.length) return;
+        downloadExcel(idx);
+      };
+    }
+    function downloadExcel(indices) {
+      const players = collectPlayers(indices);
+      const fridays = indices.length;
+      let html = `<html><head><meta charset="UTF-8"></head><body>`;
+      html += `<h2>סיכום שחקנים</h2><table border="1"><tr><th>שם</th><th>הגעה</th><th>משחקים</th><th>ניצחונות</th><th>שערים</th><th>גופיות</th></tr>`;
+      players.forEach(p => {
+        html += `<tr><td>${esc(p.name)} ${winPct(p)}</td><td>${Object.keys(p.days||{}).length}/${fridays}</td><td>${p.games}</td><td>${p.wins}</td><td>${p.goals}</td><td>${esc((p.kits||[]).join(" , "))}</td></tr>`;
+      });
+      html += `</table>`;
+      indices.forEach(i => {
+        const w = state.weeks[i];
+        html += `<h2>יום שישי ${weekLabel(w, i)}</h2><p>גופיות: ${esc(w.laundry || "")}</p>`;
+        html += `<table border="1"><tr><th>קבוצה</th><th>משחקים</th><th>ניצחונות</th><th>שערים</th><th>שחקנים</th></tr>`;
+        TEAMS.forEach((team, ti) => {
+          const names = w.players.slice(ti*PLAYERS, ti*PLAYERS+PLAYERS).map(p => p.name).filter(Boolean).join(" , ");
+          const t = w.teams[ti];
+          html += `<tr><td>${team.name}</td><td>${t.games||0}</td><td>${t.wins||0}</td><td>${t.goals||0}</td><td>${esc(names)}</td></tr>`;
+        });
+        html += `</table>`;
+      });
+      html += `</body></html>`;
+      const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const a = document.createElement("a");
+      const label = indices.length === state.weeks.length ? "הכל" : indices.map(i => weekLabel(state.weeks[i], i)).join("_").replaceAll("/", "-");
+      a.href = URL.createObjectURL(blob);
+      a.download = "טבלת-שחקנים-" + label + ".xls";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    document.getElementById("menuBtn").onclick = () => { panel = "menu"; openOverlay(); };
+    render();
+  </script>
+</body>
+</html>
